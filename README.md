@@ -6,9 +6,11 @@
 
 ## Запуск
 
-Нужен Python 3.12. На Windows положите проект в папку с коротким путём, например `C:\work\assistant`: в слишком длинном пути Python не создаёт окружение. Откройте в этой папке командную строку (cmd) и выполните по очереди:
+Нужны Git и Python 3.12. На Windows откройте командную строку (cmd) в папке с коротким путём, например `C:\work`: в слишком длинном пути Python не создаёт окружение. Выполните по очереди:
 
 ```
+git clone https://github.com/Reconquista-byJZ/finance-assistant
+cd finance-assistant
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
@@ -17,7 +19,7 @@ python run.py check
 python -m pytest
 ```
 
-`init` создаёт базу из скрипта задания. `check` прогоняет десять вопросов задания и пять своих, результат пишет в `results.md`. `pytest` запускает тесты. На Linux и macOS вторая строка другая: `source .venv/bin/activate`. Если PowerShell не разрешает `activate`, работайте в cmd.
+`init` создаёт базу из скрипта задания. `check` прогоняет десять вопросов задания и пять своих, результат пишет в `results.md`. `pytest` запускает тесты. На Linux и macOS вместо `.venv\Scripts\activate` пишут `source .venv/bin/activate`. Если PowerShell не разрешает `activate`, работайте в cmd.
 
 Ключ для этого не нужен: ответы модели записаны в `data/tape.json`, а все проверки при повторе идут заново. На вопрос, которого в записи нет, программа скажет «нужен ключ».
 
