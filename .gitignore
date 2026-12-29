@@ -1,0 +1,14 @@
+# секреты
+.env
+
+# создаётся командами
+data/finance.db
+data/finance.tmp
+.venv/
+__pycache__/
+.pytest_cache/
+
+# рабочие заметки и настройки ИИ
+.claude/
+CLAUDE.md
+memory/
