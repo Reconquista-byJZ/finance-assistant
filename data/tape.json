@@ -3,7 +3,21 @@
  "model": "claude-opus-5-6",
  "via": "Claude CLI",
  "replies": {
-  "761567bb3ff7825c264f": {
+  "d07489802f5be7369a22": {
+   "question": "Кто сейчас согласует расход на 700 000 тенге?",
+   "reply": {
+    "metric": "approver",
+    "period_from": "2026-12-29",
+    "period_to": "2026-12-29",
+    "sql": null,
+    "phrase": "Расход на {amount} на {period} согласует {approver}",
+    "clauses": [
+     "limits_v2#1"
+    ],
+    "missing": ""
+   }
+  },
+  "3e2dac00b54fbf478c5e": {
    "question": "Какая выручка за март 2025?",
    "reply": {
     "metric": "revenue",
@@ -17,49 +31,35 @@
     "missing": ""
    }
   },
-  "352c0561241e4562c392": {
-   "question": "Кто сейчас согласует расход на 700 000 тенге?",
-   "reply": {
-    "metric": "approver",
-    "period_from": "2026-12-29",
-    "period_to": "2026-12-29",
-    "sql": null,
-    "phrase": "Расход на {amount} согласует {approver}",
-    "clauses": [
-     "limits_v2#1"
-    ],
-    "missing": ""
-   }
-  },
-  "f5d915041946459afd83": {
+  "32290a08798e78fd3003": {
    "question": "Кто и сколько был должен нам с просрочкой на 30 июня 2025?",
    "reply": {
     "metric": "overdue",
     "period_from": "2025-06-30",
     "period_to": "2025-06-30",
     "sql": "SELECT client, SUM(amount_kzt) AS amount_kzt FROM v_overdue GROUP BY client ORDER BY amount_kzt DESC",
-    "phrase": "Просроченная задолженность по клиентам на {period}: {rows}. Всего: {total}",
+    "phrase": "Просроченная задолженность по клиентам на {period}: {rows}, всего {total}",
     "clauses": [
      "glossary#2"
     ],
     "missing": ""
    }
   },
-  "c2c562583237b4b954dc": {
+  "e1060b722192609d65f6": {
    "question": "Какие расходы за май 2025 должен был согласовать финдиректор?",
    "reply": {
     "metric": "approvals",
     "period_from": "2025-05-01",
     "period_to": "2025-05-31",
     "sql": "SELECT date, department, category, comment, amount_kzt FROM v_expenses WHERE month = '2025-05' AND amount_kzt > 1000000 ORDER BY amount_kzt DESC",
-    "phrase": "Расходы, которые согласует финдиректор, за {period}: {rows}",
+    "phrase": "Расходы за {period}, которые согласует финдиректор: {rows}",
     "clauses": [
      "limits_v2#2"
     ],
     "missing": ""
    }
   },
-  "ba72b7bf883cf5de1656": {
+  "f4b81f01d1aa2b885794": {
    "question": "Какая выручка была в 2024 году?",
    "reply": {
     "metric": "revenue",
@@ -73,21 +73,21 @@
     "missing": ""
    }
   },
-  "cc965b6e7afeaaa2351a": {
+  "fa83451919f3900dc031": {
    "question": "Покажи расходы маркетинга за май 2025 с комментариями",
    "reply": {
     "metric": "expenses",
     "period_from": "2025-05-01",
     "period_to": "2025-05-31",
-    "sql": "SELECT date, category, comment, amount_kzt FROM v_expenses WHERE department = :department AND date >= '2025-05-01' AND date <= '2025-05-31' ORDER BY amount_kzt DESC",
-    "phrase": "Расходы отдела маркетинга с комментариями за {period}: {rows}",
+    "sql": "SELECT date, category, comment, amount_kzt FROM v_expenses WHERE month = '2025-05' AND department = :department ORDER BY amount_kzt DESC",
+    "phrase": "Расходы отдела маркетинга за {period} с комментариями: {rows}",
     "clauses": [
      "glossary#3"
     ],
     "missing": ""
    }
   },
-  "0896e49195509d4fc34c": {
+  "a9795d3b591501abee32": {
    "question": "Как считается просроченная задолженность?",
    "reply": {
     "metric": "rule",
@@ -101,21 +101,7 @@
     "missing": ""
    }
   },
-  "61bd32dcb04792d15eef": {
-   "question": "Покажи выручку по отделам за март 2025",
-   "reply": {
-    "metric": "revenue",
-    "period_from": "2025-03-01",
-    "period_to": "2025-03-31",
-    "sql": "SELECT department, SUM(amount_kzt) AS amount_kzt FROM v_revenue WHERE month = '2025-03' GROUP BY department ORDER BY amount_kzt DESC",
-    "phrase": "Выручка по отделам за {period}: {rows}",
-    "clauses": [
-     "glossary#1"
-    ],
-    "missing": ""
-   }
-  },
-  "8db4a0bd24b6c30da343": {
+  "3ba055c66c69afc2c8b3": {
    "question": "Правда, что выручка за март 2025 была 5 000 000 тенге?",
    "reply": {
     "metric": "revenue",
@@ -129,7 +115,21 @@
     "missing": ""
    }
   },
-  "a826e187392b827e0a7d": {
+  "e29ba8d0decb577fb13b": {
+   "question": "Покажи выручку по отделам за март 2025",
+   "reply": {
+    "metric": "revenue",
+    "period_from": "2025-03-01",
+    "period_to": "2025-03-31",
+    "sql": "SELECT department, SUM(amount_kzt) AS amount_kzt FROM v_revenue WHERE month = '2025-03' GROUP BY department ORDER BY amount_kzt DESC",
+    "phrase": "Выручка по отделам за {period}: {rows}",
+    "clauses": [
+     "glossary#1"
+    ],
+    "missing": ""
+   }
+  },
+  "37dedb0462cbd84e40c6": {
    "question": "Какие расходы с марта по май 2025 должен был согласовать финдиректор?",
    "reply": {
     "metric": "approvals",
@@ -144,21 +144,7 @@
     "missing": ""
    }
   },
-  "9df5e9fc081a32d8031e": {
-   "question": "Кто и сколько был должен нам с просрочкой на 11 апреля 2025?",
-   "reply": {
-    "metric": "overdue",
-    "period_from": "2025-04-11",
-    "period_to": "2025-04-11",
-    "sql": "SELECT client, SUM(amount_kzt) AS amount_kzt FROM v_overdue GROUP BY client ORDER BY amount_kzt DESC",
-    "phrase": "Просроченная задолженность по клиентам на {period}: {rows}. Всего: {total}",
-    "clauses": [
-     "glossary#2"
-    ],
-    "missing": ""
-   }
-  },
-  "6f502a265c79364fb25c": {
+  "14c64eca0a10c01233c9": {
    "question": "Какая выручка за апрель 2025?",
    "reply": {
     "metric": "revenue",
@@ -172,12 +158,12 @@
     "missing": ""
    }
   },
-  "ff813450250b119214fd": {
-   "question": "Кто и сколько был должен нам с просрочкой на 15 апреля 2025?",
+  "eaf740522b119feee265": {
+   "question": "Кто и сколько был должен нам с просрочкой на 11 апреля 2025?",
    "reply": {
     "metric": "overdue",
-    "period_from": "2025-04-15",
-    "period_to": "2025-04-15",
+    "period_from": "2025-04-11",
+    "period_to": "2025-04-11",
     "sql": "SELECT client, SUM(amount_kzt) AS amount_kzt FROM v_overdue GROUP BY client ORDER BY amount_kzt DESC",
     "phrase": "Просроченная задолженность по клиентам на {period}: {rows}, всего {total}",
     "clauses": [
@@ -186,21 +172,7 @@
     "missing": ""
    }
   },
-  "6755fc19dc3a0c975507": {
-   "question": "Кто и сколько был должен нам с просрочкой на 10 апреля 2025?",
-   "reply": {
-    "metric": "overdue",
-    "period_from": "2025-04-10",
-    "period_to": "2025-04-10",
-    "sql": "SELECT client, SUM(amount_kzt) AS amount_kzt FROM v_overdue GROUP BY client ORDER BY amount_kzt DESC",
-    "phrase": "Просроченная задолженность по клиентам на {period}: {rows}. Всего: {total}",
-    "clauses": [
-     "glossary#2"
-    ],
-    "missing": ""
-   }
-  },
-  "931e47e6a8c4d15ff1aa": {
+  "d68f49a1ece832afe11a": {
    "question": "Кто и сколько был должен нам с просрочкой на 3 мая 2025?",
    "reply": {
     "metric": "overdue",
@@ -214,21 +186,49 @@
     "missing": ""
    }
   },
-  "f32e8eb846a16fddfa7f": {
+  "c68f3d04232c1fbfbe26": {
+   "question": "Кто и сколько был должен нам с просрочкой на 15 апреля 2025?",
+   "reply": {
+    "metric": "overdue",
+    "period_from": "2025-04-15",
+    "period_to": "2025-04-15",
+    "sql": "SELECT client, SUM(amount_kzt) AS amount_kzt FROM v_overdue GROUP BY client ORDER BY amount_kzt DESC",
+    "phrase": "Просроченная задолженность по клиентам на {period}: {rows}, всего {total}",
+    "clauses": [
+     "glossary#2"
+    ],
+    "missing": ""
+   }
+  },
+  "7303e85e21cd7a3922a0": {
+   "question": "Кто и сколько был должен нам с просрочкой на 10 апреля 2025?",
+   "reply": {
+    "metric": "overdue",
+    "period_from": "2025-04-10",
+    "period_to": "2025-04-10",
+    "sql": "SELECT client, SUM(amount_kzt) AS amount_kzt FROM v_overdue GROUP BY client ORDER BY amount_kzt DESC",
+    "phrase": "Просроченная задолженность по клиентам на {period}: {rows}, всего {total}",
+    "clauses": [
+     "glossary#2"
+    ],
+    "missing": ""
+   }
+  },
+  "6c392b910e6751a23c60": {
    "question": "Кто согласует расход на 700 000 тенге 30 апреля 2025?",
    "reply": {
     "metric": "approver",
     "period_from": "2025-04-30",
     "period_to": "2025-04-30",
     "sql": null,
-    "phrase": "Расход на {amount} за {period} согласует {approver}",
+    "phrase": "Расход на {amount} на дату {period} согласует {approver}",
     "clauses": [
      "limits_v1#2"
     ],
     "missing": ""
    }
   },
-  "b89203ed5472de0ba544": {
+  "32fdf9f90c82d18b55e4": {
    "question": "Какие расходы за март 2025 должен был согласовать финдиректор?",
    "reply": {
     "metric": "approvals",
@@ -242,21 +242,7 @@
     "missing": ""
    }
   },
-  "3bd4f14d0bded5647625": {
-   "question": "Кто согласует расход на 500 000 тенге 15 апреля 2025?",
-   "reply": {
-    "metric": "approver",
-    "period_from": "2025-04-15",
-    "period_to": "2025-04-15",
-    "sql": null,
-    "phrase": "Расход на {amount} за {period} согласует {approver}",
-    "clauses": [
-     "limits_v1#1"
-    ],
-    "missing": ""
-   }
-  },
-  "936699d48b9b18e5e73f": {
+  "8b772cc28bc29cac8a47": {
    "question": "Кто согласует расход на 700 000 тенге 1 мая 2025?",
    "reply": {
     "metric": "approver",
@@ -270,7 +256,21 @@
     "missing": ""
    }
   },
-  "1e9ab822df9faa91f0de": {
+  "fd310f8a67d99abdceeb": {
+   "question": "Кто согласует расход на 500 000 тенге 15 апреля 2025?",
+   "reply": {
+    "metric": "approver",
+    "period_from": "2025-04-15",
+    "period_to": "2025-04-15",
+    "sql": null,
+    "phrase": "Расход на {amount} на дату {period} согласует {approver}",
+    "clauses": [
+     "limits_v1#1"
+    ],
+    "missing": ""
+   }
+  },
+  "fb26dd8ab7cec3cd1172": {
    "question": "Кто согласует расход на 1 000 000 тенге 1 мая 2025?",
    "reply": {
     "metric": "approver",
@@ -280,6 +280,47 @@
     "phrase": "Расход на {amount} на дату {period} согласует {approver}",
     "clauses": [
      "limits_v2#1"
+    ],
+    "missing": ""
+   }
+  },
+  "dce0a7cffe18b0dd1494": {
+   "question": "Покажи только суммы счетов за март 2025",
+   "reply": {
+    "metric": "invoices",
+    "period_from": "2025-03-01",
+    "period_to": "2025-03-31",
+    "sql": "SELECT invoice_id, amount_kzt FROM v_invoices WHERE month = '2025-03' ORDER BY amount_kzt DESC",
+    "phrase": "Выставленные счета за {period}: {rows}",
+    "clauses": [],
+    "missing": ""
+   }
+  },
+  "9a518edd00dfbb010732": {
+   "question": "Сколько счетов выставлено в марте 2025?",
+   "reply": {
+    "metric": "invoices",
+    "period_from": "2025-03-01",
+    "period_to": "2025-03-31",
+    "sql": "SELECT COUNT(*) AS cnt FROM v_invoices WHERE month = '2025-03'",
+    "phrase": "Выставлено счетов за {period}: {count}",
+    "clauses": [],
+    "missing": ""
+   }
+  },
+  "813f1764ddadb08d4beb": {
+   "question": "Какие лимиты действовали в 2025 году?",
+   "reply": {
+    "metric": "rule",
+    "period_from": "2025-01-01",
+    "period_to": "2025-12-31",
+    "sql": null,
+    "phrase": "Лимиты согласования расходов за {period}",
+    "clauses": [
+     "limits_v1#1",
+     "limits_v1#2",
+     "limits_v2#1",
+     "limits_v2#2"
     ],
     "missing": ""
    }

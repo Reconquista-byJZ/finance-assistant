@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 
 import sqlglot
 from sqlglot import exp
@@ -10,6 +11,7 @@ from .metrics import VIEWS
 
 PROVED, ASK, NO_DATA = "Проверено", "Нужно уточнение", "Недостаточно данных"
 MAX_ROWS = 200
+NUMBERS = ("amount_kzt", "cnt")     # столбцы с цифрами; всё остальное в строке результата это её подпись
 
 
 class Stop(Exception):
@@ -68,31 +70,38 @@ def check_sql(sql: str | None, view: str, numbers: set[int], values: dict[str, s
 
 
 def reconcile(rows: list[dict], facts: list[dict]) -> None:
-    """Результат SQL против второго счёта: те же группы, те же суммы, ничего не потеряно и не добавлено."""
+    """Результат SQL против второго счёта, строка к строке. Подходят только сами записи или полный итог по каждой подписи.
+
+    Сложить строки и сравнить общий итог мало: человек видит строки, и часть суммы под целым названием его обманет.
+    """
     if not facts and all(value in (None, 0) for row in rows for value in row.values()):
         return
+    if any(fact["amount_kzt"] is None for fact in facts):       # SUM такую запись молча пропустит
+        raise Stop("В базе есть запись без суммы, итог вышел бы неполным. Ответ не выдан.")
     columns = list(rows[0]) if rows else []
-    keys = [c for c in columns if c not in ("amount_kzt", "cnt")]
+    totals = {}
+    for fact in facts:
+        total = totals.setdefault(tuple(fact[c] for c in columns if c not in NUMBERS), {**fact, "amount_kzt": 0, "cnt": 0})
+        total["amount_kzt"] += fact["amount_kzt"]
+        total["cnt"] += 1
 
-    def groups(records: list[dict]) -> dict[tuple, dict]:
-        result = {}
-        for record in records:
-            group = result.setdefault(tuple(record[k] for k in keys), {"amount_kzt": 0, "cnt": 0})
-            group["amount_kzt"] += record.get("amount_kzt") or 0
-            group["cnt"] += record.get("cnt", 1)
-        return result
+    def lines(table) -> Counter:
+        return Counter(tuple(row[c] for c in columns) for row in table)
 
-    ours, theirs = groups(facts), groups(rows)
-    same = ours.keys() == theirs.keys() and all(ours[k][c] == theirs[k][c] for k in ours for c in ("amount_kzt", "cnt") if c in columns)
-    if not rows or not same:
+    if lines(rows) != lines(totals.values()) and ("cnt" in columns or lines(rows) != lines(facts)):
         raise Stop("Сверка не сошлась: запрос модели и второй счёт по исходным записям дали разное. Цифру не показываю. "
                    "Спросите точнее: один показатель, один период, название отдела или клиента.")
 
 
 def check_numbers(text: str, numbers: set[int], labels: set[str]) -> None:
-    """Последняя сверка: каждое число готового ответа есть в результате запроса. labels — даты, названия и комментарии из него же."""
+    """Последняя сверка, в обе стороны: числа ответа есть в результате запроса, и все числа результата есть в ответе.
+
+    labels — даты, названия и комментарии из того же результата, цифры внутри них не считаются.
+    """
     for label in sorted(labels, key=len, reverse=True):
         text = text.replace(label, " ")
-    for number in re.findall(r"\d{1,3}(?: \d{3})+(?!\d)|\d+", text):
-        if int(number.replace(" ", "")) not in {abs(n) for n in numbers}:
-            raise Stop("В тексте ответа число, которого нет в результате запроса. Ответ не выдан.")
+    shown, real = {int(n.replace(" ", "")) for n in re.findall(r"\d{1,3}(?: \d{3})+(?!\d)|\d+", text)}, {abs(n) for n in numbers}
+    if shown - real:
+        raise Stop("В тексте ответа число, которого нет в результате запроса. Ответ не выдан.")
+    if real - shown:
+        raise Stop("В текст ответа попала только часть результата запроса. Ответ не выдан.")

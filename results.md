@@ -104,7 +104,7 @@ SELECT date, department, category, comment, amount_kzt FROM v_expenses WHERE mon
 Источник: Глоссарий показателей, пункт 3: «Расход без категории: показывается как «Без категории».»; База данных, витрина v\_expenses: расходы, пустая категория показана как 'Без категории'
 
 ```sql
-SELECT date, category, comment, amount_kzt FROM v_expenses WHERE department = 'Маркетинг' AND date >= '2025-05-01' AND date <= '2025-05-31' ORDER BY amount_kzt DESC LIMIT 200
+SELECT date, category, comment, amount_kzt FROM v_expenses WHERE month = '2025-05' AND department = 'Маркетинг' ORDER BY amount_kzt DESC LIMIT 200
 ```
 
 ### 7. Сколько мы заработали?

@@ -65,8 +65,8 @@ def test_tape_does_not_give_another_answer(tmp_path, monkeypatch):
 def test_every_lie_would_be_shown_and_is_caught():
     lab = pytest.importorskip("extras.lab")
     shown = lab.run_all(TODAY)
-    assert len(shown) == 9 and all(s.caught and s.status != "Проверено" for s in shown)
-    lies = ["5 000 000 тенге", "200 000 тенге", "5 000 000 тенге", "пяти миллионов", "финдиректор", "5 000 000 тенге", ": 0 тенге", "Прибыль", "Наружная реклама"]
+    assert len(shown) == 10 and all(s.caught and s.status != "Проверено" for s in shown)
+    lies = ["5 000 000 тенге", "200 000 тенге", "5 000 000 тенге", "пяти миллионов", "финдиректор", "5 000 000 тенге", ": 0 тенге", "Прибыль", "Реклама: 2 600 000 тенге", "1 200 000 тенге"]
     assert not [(s.lie.name, lie) for s, lie in zip(shown, lies) if lie not in s.naive or lie in s.text]
 
 

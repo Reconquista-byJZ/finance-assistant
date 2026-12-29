@@ -6,11 +6,13 @@ from __future__ import annotations
 
 import re
 
-from .checks import Stop
+from .checks import NUMBERS, Stop
+from .docs import FOREVER, Clause
 from .metrics import METRICS, UNDEFINED, Metric
 from .question import MONTHS, Question, simplify, without
 
 SAY = {"paid": "оплачен", "partial": "оплачен частично", "unpaid": "не оплачен", "cancelled": "отменён", "payment": "платёж", "refund": "возврат"}
+RECORD = {"date", "due_at", "invoice_id", "comment"}        # по этим столбцам видно, что строка это одна запись, а не итог по названию
 FILTER = {"department": "отдел «{}»", "client": "клиент «{}»", "category": "категория «{}»", "status": "статус «{}»", "approver": "должен согласовать {}"}
 
 # Число словами или цифрами.
@@ -42,14 +44,27 @@ def show_cell(column: str, value) -> str:
 
 
 def labels(rows: list[dict]) -> set[str]:
-    return {show_cell(c, v) for row in rows for c, v in row.items() if c not in ("amount_kzt", "cnt")}
+    return {show_cell(c, v) for row in rows for c, v in row.items() if c not in NUMBERS}
+
+
+def about(row: dict) -> str:
+    """Подпись строки: всё в ней, кроме суммы и количества."""
+    return ", ".join(show_cell(c, v) for c, v in row.items() if c not in NUMBERS)
+
+
+def value(row: dict) -> str:
+    return ", ".join(money(row[c]) if c == "amount_kzt" else f"записей {row[c]}" for c in NUMBERS if c in row)
 
 
 def show_row(row: dict) -> str:
-    about = ", ".join(show_cell(c, v) for c, v in row.items() if c not in ("amount_kzt", "cnt"))
-    values = [money(row["amount_kzt"])] if "amount_kzt" in row else []
-    values += [f"записей {row['cnt']}"] if "cnt" in row else []
-    return "• " + ": ".join(filter(None, (about, ", ".join(values))))
+    return "• " + ": ".join(filter(None, (about(row), value(row))))
+
+
+def show_clause(clause: Clause) -> str:
+    """Пункт дословно. Если у него есть срок, срок стоит впереди: в одном периоде могли действовать две версии."""
+    if clause.valid_from == "0001-01-01":
+        return f"«{clause.text}»"
+    return f"С {day(clause.valid_from)}{'' if clause.valid_to == FOREVER else f' по {day(clause.valid_to)}'}: «{clause.text}»"
 
 
 def headline(metric: Metric, q: Question) -> str:
@@ -60,13 +75,15 @@ def headline(metric: Metric, q: Question) -> str:
 
 
 def compose(head: str, rows: list[dict]) -> tuple[str, set[int]]:
-    """Готовый текст и числа, которые имеют право в нём стоять."""
-    total = sum(row.get("amount_kzt") or 0 for row in rows)
-    numbers = {v for row in rows for v in row.values() if isinstance(v, int)} | {total}
-    if set(rows[0]) - {"amount_kzt", "cnt"}:
-        lines = [f"{head}:", *map(show_row, rows)] + ([f"Всего: {money(total)}"] if len(rows) > 1 and "amount_kzt" in rows[0] else [])
-        return "\n".join(lines), numbers
-    return f"{head}: {show_row(rows[0]).removeprefix('• ')}.", numbers
+    """Готовый текст и числа, которые обязаны в нём стоять. В текст идёт каждая строка результата, одной цифрой отвечает только одна строка."""
+    if len({*map(about, rows)}) < len(rows) and not RECORD & {*rows[0]}:       # названий нет или они повторяются
+        raise Stop("Запрос модели вернул несколько цифр, и по ним не видно, что к чему относится. Ответ не выдан. "
+                   "Спросите, как их разложить, например «по клиентам» или «по отделам».")
+    total = {c: sum(row[c] or 0 for row in rows) for c in NUMBERS if c in rows[0]}
+    numbers = {row[c] for row in (*rows, total) for c in total}
+    if set(rows[0]) - {*NUMBERS}:
+        return "\n".join([f"{head}:", *map(show_row, rows)] + ([f"Всего: {value(total)}"] if len(rows) > 1 else [])), numbers
+    return f"{head}: {value(rows[0])}.", numbers
 
 
 def check_phrase(phrase: str, metric: Metric, names: list[str]) -> None:

@@ -1,6 +1,7 @@
 """Документы (RAG). Один пункт документа — один фрагмент со сроком действия.
 
 Поиск идёт в два шага: сначала код оставляет пункты, которые действовали на нужную дату, потом ранжирует их по общим словам с вопросом.
+Подходящие пункты не обрезаются: сколько их нужно для полного ответа о правиле, решает код (needed), а не модель.
 Новая версия документа добавляется файлом в папку docs: сроки и пороги код читает из текста.
 """
 from __future__ import annotations
@@ -15,10 +16,11 @@ from .question import read_period, read_sums, simplify
 
 FOLDER = Path(__file__).resolve().parent.parent / "docs"
 FOREVER = "9999-12-31"
-TOP = 3
 # Слова сравниваются по первым пяти буквам. Где корень один, а начало разное, или слово из вопроса в документах не встречается, помогает этот список.
 SAME = {"трат": "расхо", "потрат": "расхо", "затрат": "расхо", "утвер": "согла", "одобр": "согла", "поступ": "плате", "финанс": "финди",
         "порог": "лимит", "долж": "задол", "долг": "задол", "заработ": "выруч"}
+# Первые пять букв слов, по которым тему не узнать: они есть почти в любом вопросе о правилах.
+NOISE = set("счита сумма перио дата даты отчет получ показ включ котор раньш отдел тенге".split())
 
 
 class NoRule(Exception):
@@ -75,14 +77,32 @@ def _stems(text: str) -> set[str]:
 
 
 def find(text: str, start: str, end: str) -> list[Clause]:
-    """До трёх пунктов, действовавших в период, от самого похожего на вопрос."""
+    """Все пункты, действовавшие в период и похожие на вопрос, от самого похожего."""
     valid = {c: _stems(f"{c.document} {c.text}") for c in load() if c.covers(start, end)}
 
     def score(words: set[str]) -> float:    # редкое слово весит больше, длинный пункт не выигрывает за счёт длины
         return sum(math.log(1 + len(valid) / sum(s in other for other in valid.values())) for s in _stems(text) & words) / math.sqrt(len(words))
 
     ranked = sorted(valid, key=lambda c: (-score(valid[c]), c.id))
-    return [c for c in ranked[:TOP] if score(valid[c]) > 0]
+    return _whole_scale([c for c in ranked if score(valid[c]) > 0], ranked)
+
+
+def _whole_scale(chosen: list[Clause], among: list[Clause]) -> list[Clause]:
+    """Лимиты это шкала: назван один порог, показываются все, иначе ответ неполный."""
+    return [c for c in among if c in chosen or _limit(c) and any(map(_limit, chosen))]
+
+
+def needed(text: str, clauses: list[Clause]) -> list[Clause]:
+    """Пункты, без которых ответ о правиле неполный.
+
+    Сначала те, где больше всего слов вопроса, потом те, что закрывают оставшиеся слова. Подошли одинаково: берутся все.
+    """
+    words, left, found = {c: _stems(f"{c.document} {c.text}") for c in clauses}, _stems(text) - NOISE, []
+    while best := max((len(left & words[c]) for c in clauses), default=0):
+        group = [c for c in clauses if len(left & words[c]) == best]
+        found += group
+        left -= set().union(*(words[c] for c in group))
+    return _whole_scale(found, sorted(clauses, key=lambda c: c.id))
 
 
 def by_term(term: str, start: str, end: str) -> Clause:

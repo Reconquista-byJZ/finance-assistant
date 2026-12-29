@@ -18,7 +18,9 @@ from . import db, docs, llm
 from .checks import ASK, MAX_ROWS, NO_DATA, PROVED, Stop, check_numbers, check_sql, reconcile
 from .metrics import METRICS, NO_CATEGORY, UNDEFINED, VIEWS, BrokenData, add_filters, by_words, second_count
 from .question import SINGLE, Question, day_period, mask_iban, read_question, refusal, simplify, strange_words
-from .wording import SAY, check_phrase, compose, day, headline, labels, money
+from .wording import SAY, check_phrase, compose, day, headline, labels, money, show_clause
+
+MAX_QUESTION = 500      # знаков; вопрос из 100 тысяч букв разбирался 50 секунд
 
 
 @dataclass
@@ -34,6 +36,9 @@ class Answer:
 
 
 def answer(text: str, role: db.Role, ask_model: Callable[[str], dict], today: date) -> Answer:
+    if len(text) > MAX_QUESTION:        # до всех разборов, даже до фильтра IBAN
+        reason = f"Вопрос длиннее {MAX_QUESTION} знаков, такие я не разбираю. Спросите короче: показатель, период, отдел или клиент."
+        return Answer(f"Вопрос из {len(text)} знаков", role.title, ASK, reason, steps=[(False, reason)])
     result = Answer(mask_iban(text), role.title)
     try:
         result.text = mask_iban(_answer(result, role, ask_model, today))
@@ -85,7 +90,7 @@ def _answer(result: Answer, role: db.Role, ask_model: Callable[[str], dict], tod
         result.steps.append((True, "Сумму с порогом сравнил код"))
         return f"Расход {money(q.amounts[0])} на {q.period.label} согласует {docs.limit_for(q.amounts[0], q.period.end)[1]}."
     dated = any(c.valid_from > "0001-01-01" for c in basis)
-    return (f"На {q.period.label} действует:\n" if dated else "") + "\n".join(f"«{c.text}»" for c in basis)
+    return (f"На {q.period.label} действует:\n" if dated else "") + "\n".join(map(show_clause, basis))
 
 
 def _from_database(result: Answer, code: str, q: Question, model_sql: str | None, role: db.Role, raw: dict, limits: set[int]) -> str:
@@ -117,11 +122,11 @@ def _from_database(result: Answer, code: str, q: Question, model_sql: str | None
     # Верный ответ на другой вопрос тоже ошибка: разрез и сумма, о которых спросили, обязаны быть в результате.
     if [c for c in q.breakdown if c in VIEWS[metric.view].columns and c not in rows[0]]:
         raise Stop("Запрос модели неполный: нет разреза, о котором спросили. Ответ не выдан.")
-    # «Сколько счетов» спрашивает количество, «сколько потратили» спрашивает сумму.
-    counting = "cnt" in rows[0] and code not in ("revenue", "overdue") and re.search(
-        r"\b(?:сколько|количеств\w*|число) (?:\w+ ){0,2}(?:счетов|платежей|возвратов|расходов|записей)\b", simplify(q.text))
-    if "amount_kzt" not in rows[0] and not counting:
-        raise Stop("Запрос модели неполный: нет суммы, о которой спросили. Ответ не выдан.")
+    # «Сколько счетов» спрашивает количество, «сколько расходов» и «сколько потратили» спрашивает сумму.
+    counting = code not in ("revenue", "overdue") and re.search(
+        r"\b(?:сколько|количеств\w*|число) (?:\w+ ){0,2}(?:счетов|платежей|возвратов|записей)\b", simplify(q.text))
+    if ("cnt" if counting else "amount_kzt") not in rows[0]:
+        raise Stop(f"Запрос модели неполный: нет {'количества, о котором' if counting else 'суммы, о которой'} спросили. Ответ не выдан.")
 
     text, numbers = compose(head, rows)
     check_numbers(text, numbers, {head, *labels(rows)})
@@ -233,9 +238,11 @@ def check_clauses(reply: dict, clauses: list[docs.Clause], code: str, q: Questio
         name = next((f"«{c.name}»" for c in docs.load() if c.id in wrong), "пункт, которого нет")
         raise Stop(f"Модель сослалась на {name}: на нужную дату он не действует или не относится к вопросу. Ответ не выдан.")
     if code == "rule":
-        if not clauses:
+        basis = docs.needed(q.text, clauses)
+        if not basis:
             raise Stop("В документах нет подходящего пункта.")
-        basis = [c for c in clauses if c.id in cited or c is clauses[0]]
+        if cited & {c.id for c in basis}:       # тему модель поняла так же, а полный список пунктов выбрал код
+            return basis
     elif code == "approver":
         basis = [docs.limit_for(q.amounts[0], q.period.end)[0]]
     elif code == "approvals":
